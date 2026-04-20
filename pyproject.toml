@@ -3,7 +3,7 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fdm-branch-slicer"
+name = "fdm-slicer"
 version = "0.1.0"
 description = "Branch-aware FDM slicing research project for tree-like structures."
 readme = "README.md"
@@ -21,7 +21,8 @@ viewer = [
 ]
 
 [project.scripts]
-fdm-viewer = "fdm_branch_slicer.cli:viewer_main"
+fdm-viewer = "fdm_slicer.viewer:viewer_main"
+fdm-planar-slicer = "fdm_slicer.planar_slicing:planar_slicer_main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

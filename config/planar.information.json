@@ -1,0 +1,16 @@
+{
+  "_comment_method": "此檔案綁定 planar slicing 演算法的 information 輸出契約。",
+  "fields": [
+    "Model",
+    "method",
+    "mesh_vertices",
+    "mesh_faces",
+    "layer_height",
+    "slice_height_range",
+    "layer_count",
+    "path_count",
+    "closed_path_count",
+    "open_path_count",
+    "point_count"
+  ]
+}

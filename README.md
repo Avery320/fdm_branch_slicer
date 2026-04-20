@@ -1,80 +1,73 @@
 # fdm-slicer
 
-以 `COMPAS` 生態為主的 FDM 切片研究專案。目前保留乾淨的 `COMPAS / compas_cgal / compas_slicer / compas_viewer` 開發底座。
+以 `COMPAS` 生態為主的 FDM 切片研究專案。現階段已完成第一個方法 `planar`，並採用明確分工：
 
-## 核心依賴
+- 方法入口直接呼叫對應演算法
+- `cli.py` 只負責共用模型讀取與 `information` 輸出
+- `viewer.py` 只負責共用 `slice_output` 顯示
+- 幾何輸出統一走標準 `slice_output`
 
-- `compas`：基礎幾何、資料結構、Rhino/Grasshopper 生態入口
-- `compas_cgal`：底層幾何演算法，例如 mesh slicing
-- `compas_slicer`：切片工作流、`Layer / Path / PrintPoint / print_organization`
-- `compas_viewer`：本機開發期視覺化
+## 目前架構
 
-## 目錄結構
+- `src/fdm_slicer/`
+  - `planar_slicing.py`
+    `planar` 演算法本體，讀取方法綁定的 `input` 與 `information`
+  - `slice_output.py`
+    標準切片幾何輸出格式
+  - `cli.py`
+    共用模型讀取與 `information` 列印
+  - `viewer.py`
+    共用 `slice_output` 顯示
+  - `paths.py`
+    共用路徑規則
+- `config/`
+  - `planar.default.json`
+    `planar` 的輸入參數
+  - `planar.information.json`
+    `planar` 的 `information` 欄位順序
+  - `slice_output.json`
+    全方法共用的標準幾何輸出契約
+- `scripts/`
+  - `planar_slicer.py`
+    `planar` 方法入口
+  - `viewer.py`
+    單純模型 viewer 入口
 
-- `src/fdm_branch_slicer/paths.py`：專案根目錄與 STL 預設路徑。
-- `src/fdm_branch_slicer/viewer.py`：顯示 STL mesh。
-- `src/fdm_branch_slicer/cli.py`：目前的 viewer CLI 入口。
-- `scripts/viewer.py`：本機開發用 mesh viewer 啟動腳本。
-- `tests`：自動化測試。
 
 ## 開發環境
 
-本專案使用 `conda` 管理環境，Python 版本固定為 `3.10`。
-
-### create enviroment：
 ```bash
 conda env create -f environment.yml
-conda activate fdm-branch-slicer
+conda activate fdm-slicer
+python -m pip install -e . --no-deps
 ```
 
-### update enviroment：
+更新環境：
+
 ```bash
 conda env update -f environment.yml --prune
 ```
 
-### install editable mode 安裝本專案套件：
-
-```bash
-python -m pip install -e . --no-deps
-```
-
-環境說明：
-
-- `compas_viewer` 由 `conda-forge` 安裝。
-- `compas_cgal` 由 GitHub source 安裝。
-- `compas_slicer` 由 GitHub `v0.8.0` 安裝。
-- 第一次建環境時，`compas_cgal` 會編譯原生模組，時間較久屬正常現象。
-
 ## 啟動方式
 
-本機開發時可直接執行 `scripts/` 內的入口：
+### 本機腳本：
 
 ```bash
 python scripts/viewer.py --model stl/zero_branch.stl
 python scripts/viewer.py --model stl/zero_branch.stl --no-show
 ```
 
-完成 editable install 後，也可以直接使用安裝好的命令：
+```bash
+python scripts/planar_slicer.py --model stl/zero_branch.stl
+python scripts/planar_slicer.py --model stl/zero_branch.stl --no-show
+```
+
+### editable install 後的命令：
 
 ```bash
 fdm-viewer --model stl/zero_branch.stl
 ```
 
-## 驗證
-
 ```bash
-python -m compas
-python -c "import compas, compas_cgal, compas_slicer, compas_viewer; print(compas.__version__, compas_cgal.__version__, compas_slicer.__version__)"
-python -c "from compas_slicer.slicers import PlanarSlicer, InterpolationSlicer, ScalarFieldSlicer; print(PlanarSlicer.__name__, InterpolationSlicer.__name__, ScalarFieldSlicer.__name__)"
-python scripts/viewer.py --model stl/zero_branch.stl --no-show
-pytest
+fdm-planar-slicer --model stl/zero_branch.stl
 ```
-
-## 參考資料
-
-- COMPAS  
-  https://compas.dev/compas/latest/
-- COMPAS CGAL  
-  https://compas.dev/compas_cgal/latest/
-- COMPAS Slicer  
-  https://compas.dev/compas_slicer/latest/
