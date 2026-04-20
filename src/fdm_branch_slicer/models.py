@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+AlgorithmName = Literal["voxel_lee"]
 VoxelIndex = tuple[int, int, int]
 WorldPoint = tuple[float, float, float]
 NodeKind = Literal["port", "junction", "isolated"]
@@ -45,8 +46,9 @@ class ChannelEdge:
 
 @dataclass(slots=True)
 class ChannelGraph:
-    """Centerline graph extracted from an open channel STL surface."""
+    """Centerline graph extracted by the project's `voxel_lee` pipeline."""
 
+    algorithm: AlgorithmName
     ports: dict[int, ChannelPort]
     nodes: dict[int, ChannelNode]
     edges: list[ChannelEdge]
@@ -81,10 +83,11 @@ class ChannelGraph:
 
         return len(self.edges)
 
-    def summary(self) -> dict[str, int | float | bool | tuple[int, int, int]]:
+    def summary(self) -> dict[str, str | int | float | bool | tuple[int, int, int]]:
         """Return a CLI-friendly summary of the extracted graph and voxelization."""
 
         return {
+            "algorithm": self.algorithm,
             "port_count": len(self.ports),
             "node_count": len(self.nodes),
             "edge_count": len(self.edges),

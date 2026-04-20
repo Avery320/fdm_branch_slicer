@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Sequence
 
+from .extraction import DEFAULT_PITCH_DIVISOR
 from .extraction import extract_channel_graph_from_stl
 from .viewer import create_viewer_for_stl
 
@@ -23,13 +24,16 @@ def viewer_main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--no-show",
         action="store_true",
-        help="Build the viewer scene without opening the window.",
+        help="Skip viewer creation and only validate the CLI input.",
     )
     args = parser.parse_args(argv)
 
-    viewer = create_viewer_for_stl(args.model)
+    if not args.model.exists():
+        raise FileNotFoundError(f"Model file not found: {args.model}")
+
     print(f"Loaded mesh scene from: {args.model}")
     if not args.no_show:
+        viewer = create_viewer_for_stl(args.model)
         viewer.show()
 
 
@@ -37,7 +41,7 @@ def extraction_viewer_main(argv: Sequence[str] | None = None) -> None:
     """Extract the channel graph, print a summary, and open the overlay viewer."""
 
     parser = argparse.ArgumentParser(
-        description="Extract and display the internal channel centerline graph."
+        description="Extract and display the internal channel centerline graph using voxel_lee."
     )
     parser.add_argument(
         "--model",
@@ -48,13 +52,13 @@ def extraction_viewer_main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--pitch-divisor",
         type=float,
-        default=30.0,
+        default=DEFAULT_PITCH_DIVISOR,
         help="Use max(mesh extent) / pitch_divisor as the voxel pitch.",
     )
     parser.add_argument(
         "--no-show",
         action="store_true",
-        help="Build the viewer scene without opening the window.",
+        help="Skip viewer creation and only print the extraction summary.",
     )
     args = parser.parse_args(argv)
 
@@ -66,6 +70,6 @@ def extraction_viewer_main(argv: Sequence[str] | None = None) -> None:
     for key, value in channel_graph.summary().items():
         print(f"{key}: {value}")
 
-    viewer = create_viewer_for_stl(args.model, channel_graph=channel_graph)
     if not args.no_show:
+        viewer = create_viewer_for_stl(args.model, channel_graph=channel_graph)
         viewer.show()

@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "compas>=2.15,<3.0",
-    "compas_viewer>=2.0,<3.0",
+    "networkx>=3.0",
+    "scipy>=1.10",
     "trimesh>=4.0",
     "scikit-image>=0.24",
 ]
@@ -18,6 +19,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+]
+viewer = [
+    "compas_viewer>=2.0,<3.0",
 ]
 
 [project.scripts]

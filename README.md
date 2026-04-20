@@ -1,18 +1,19 @@
-# fdm-branch-slicer
+# fdm-slicer
 
-針對管道／流道內部中心線與分岔拓樸分析的 FDM 切片研究專案。
+以 `COMPAS` 生態為主的 FDM 切片研究專案，目標是針對管道／流道模型建立可供後續切片使用的中心線與分岔拓樸資料。
 
-## 專案初期目標
+## 核心依賴
 
-- 建立以 Python 為核心的流道分析與切片模組，方便先在 VSCode 中開發與測試。
-- 使用 COMPAS Viewer 觀察 STL 流道表面與內部中心線結果。
-- 將 Grasshopper 整合層維持為核心模組之外的薄封裝。
+- `compas`：基礎幾何、資料結構、Rhino/Grasshopper 生態入口
+- `compas_cgal`：底層幾何演算法，例如 mesh slicing 與 skeletonization
+- `compas_slicer`：切片工作流、`Layer / Path / PrintPoint / print_organization`
+- `compas_viewer`：本機開發期視覺化
 
 ## 目錄結構
 
 - `src/fdm_branch_slicer/paths.py`：專案根目錄與 STL 預設路徑。
 - `src/fdm_branch_slicer/models.py`：流道 graph 的資料模型。
-- `src/fdm_branch_slicer/extraction.py`：流道 port 偵測、封口、voxel 化與中心線抽取。
+- `src/fdm_branch_slicer/extraction.py`：目前的 `voxel_lee` 原型中心線抽取流程。
 - `src/fdm_branch_slicer/viewer.py`：顯示 STL 與內部中心線結果。
 - `src/fdm_branch_slicer/cli.py`：CLI 參數解析與啟動入口。
 - `scripts/viewer.py`：本機開發用 mesh viewer 啟動腳本。
@@ -21,22 +22,31 @@
 
 ## 開發環境
 
-本專案使用 `conda` 管理開發環境。
+本專案使用 `conda` 管理環境，Python 版本固定為 `3.10`。
 
-請先依據專案設定檔建立環境：
-
+### create enviroment：
 ```bash
 conda env create -f environment.yml
 conda activate fdm-branch-slicer
 ```
 
-接著以 editable mode 安裝本專案套件：
+### update enviroment：
+```bash
+conda env update -f environment.yml --prune
+```
+
+### install editable mode 安裝本專案套件：
 
 ```bash
 python -m pip install -e . --no-deps
 ```
 
-若新增或修改了 CLI entry points，也請重新執行一次上面的安裝指令，讓命令列腳本更新。
+環境說明：
+
+- `compas_viewer` 由 `conda-forge` 安裝。
+- `compas_cgal` 由 GitHub source 安裝。
+- `compas_slicer` 由 GitHub `v0.8.0` 安裝。
+- 第一次建環境時，`compas_cgal` 會編譯原生模組，時間較久屬正常現象。
 
 ## 啟動方式
 
@@ -55,17 +65,22 @@ fdm-viewer --model stl/zero_branch.stl
 fdm-extraction-viewer --model stl/one_branch.stl
 ```
 
-安裝完成後可用以下指令驗證環境：
+## 驗證
 
 ```bash
 python -m compas
+python -c "import compas, compas_cgal, compas_slicer, compas_viewer; print(compas.__version__, compas_cgal.__version__, compas_slicer.__version__)"
+python -c "from compas_slicer.slicers import PlanarSlicer, InterpolationSlicer, ScalarFieldSlicer; print(PlanarSlicer.__name__, InterpolationSlicer.__name__, ScalarFieldSlicer.__name__)"
 python scripts/viewer.py --model stl/zero_branch.stl --no-show
 python scripts/extraction_viewer.py --model stl/zero_branch.stl --no-show
 pytest
 ```
 
-若後續修改了 `environment.yml`，可用下列指令更新環境：
+## 參考資料
 
-```bash
-conda env update -f environment.yml --prune
-```
+- COMPAS  
+  https://compas.dev/compas/latest/
+- COMPAS CGAL  
+  https://compas.dev/compas_cgal/latest/
+- COMPAS Slicer  
+  https://compas.dev/compas_slicer/latest/

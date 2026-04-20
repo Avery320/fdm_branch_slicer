@@ -30,6 +30,10 @@ from .models import ChannelPort
 from .models import VoxelIndex
 from .models import WorldPoint
 
+VOXEL_CENTERLINE_ALGORITHM = "voxel_lee"
+VOXEL_SKELETONIZATION_METHOD = "lee"
+DEFAULT_PITCH_DIVISOR = 30.0
+
 
 @dataclass(slots=True)
 class _BoundaryLoop:
@@ -56,7 +60,7 @@ def extract_channel_graph_from_stl(
     stl_path: str | Path,
     *,
     pitch: float | None = None,
-    pitch_divisor: float = 30.0,
+    pitch_divisor: float = DEFAULT_PITCH_DIVISOR,
 ) -> ChannelGraph:
     """Extract an internal channel centerline graph from an open STL surface.
 
@@ -85,7 +89,7 @@ def extract_channel_graph_from_stl(
         raise ChannelExtractionError("Voxelized lumen volume is empty.")
 
     # Skeletonization is run on the lumen volume, not on the pipe wall material.
-    skeleton = skeletonize(matrix, method="lee")
+    skeleton = skeletonize(matrix, method=VOXEL_SKELETONIZATION_METHOD)
     raw_graph = _build_voxel_graph(skeleton)
     if raw_graph.number_of_nodes() == 0:
         raise ChannelExtractionError("Skeletonization produced no voxels.")
@@ -100,6 +104,7 @@ def extract_channel_graph_from_stl(
     compressed = _compress_centerline_tree(centerline_tree, solid, ports, seed_lookup)
 
     return ChannelGraph(
+        algorithm=VOXEL_CENTERLINE_ALGORITHM,
         ports=ports,
         nodes=compressed.nodes,
         edges=compressed.edges,
@@ -245,6 +250,9 @@ def _cap_boundary_loops(mesh: trimesh.Trimesh, loops: list[_BoundaryLoop]) -> tr
 
 def _default_pitch(mesh: trimesh.Trimesh, pitch_divisor: float) -> float:
     """Derive the voxel pitch from the largest model extent."""
+
+    if pitch_divisor <= 0:
+        raise ChannelExtractionError("Pitch divisor must be positive.")
 
     extent = float(np.max(mesh.extents))
     if extent <= 0:

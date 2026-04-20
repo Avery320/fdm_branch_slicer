@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from compas.colors import Color
 from compas.datastructures import Mesh
@@ -18,6 +19,8 @@ def create_viewer_for_stl(
     channel_graph: ChannelGraph | None = None,
 ) -> Viewer:
     """Create a COMPAS Viewer scene for an STL mesh and optional channel graph."""
+
+    _patch_compas_viewer_qt_compatibility()
 
     mesh = Mesh.from_stl(str(stl_path))
     viewer = Viewer(show_grid=False)
@@ -42,6 +45,52 @@ def show_stl(
 
     viewer = create_viewer_for_stl(stl_path, channel_graph=channel_graph)
     viewer.show()
+
+
+def _patch_compas_viewer_qt_compatibility() -> None:
+    """Patch known Qt/OpenGL issues seen with the current macOS viewer stack."""
+
+    from OpenGL import GL
+    from PySide6 import QtCore
+    from compas_viewer.renderer.renderer import Renderer
+
+    if getattr(Renderer, "_fdm_branch_slicer_qt_patch", False):
+        return
+
+    original_event = Renderer.event
+    original_initialize_gl = Renderer.initializeGL
+    original_paint_gl = Renderer.paintGL
+
+    def safe_event(self: Any, event: Any) -> bool:
+        try:
+            if event.type() == QtCore.QEvent.Type.Gesture:
+                return self.gestureEvent(event)
+        except AttributeError:
+            pass
+
+        return super(Renderer, self).event(event)
+
+    def safe_initialize_gl(self: Any) -> None:
+        while True:
+            error = GL.glGetError()
+            if error == GL.GL_NO_ERROR:
+                break
+
+        original_initialize_gl(self)
+
+    def safe_paint_gl(self: Any, is_instance: bool = False) -> None:
+        if not hasattr(self, "_vao"):
+            return
+
+        original_paint_gl(self, is_instance=is_instance)
+
+    Renderer.event = safe_event
+    Renderer.initializeGL = safe_initialize_gl
+    Renderer.paintGL = safe_paint_gl
+    Renderer._fdm_branch_slicer_qt_patch = True
+    Renderer._fdm_branch_slicer_original_event = original_event
+    Renderer._fdm_branch_slicer_original_initialize_gl = original_initialize_gl
+    Renderer._fdm_branch_slicer_original_paint_gl = original_paint_gl
 
 
 def _add_channel_graph(viewer: Viewer, channel_graph: ChannelGraph) -> None:
