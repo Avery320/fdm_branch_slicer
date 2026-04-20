@@ -1,0 +1,12 @@
+name: fdm-branch-slicer
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - compas>=2.15,<3.0
+  - pytest>=8.0
+  - trimesh>=4.0
+  - scikit-image>=0.24
+  - pip:
+      - compas_viewer>=2.0,<3.0

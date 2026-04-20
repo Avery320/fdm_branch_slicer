@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fdm-branch-slicer"
+version = "0.1.0"
+description = "Branch-aware FDM slicing research project for tree-like structures."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "compas>=2.15,<3.0",
+    "compas_viewer>=2.0,<3.0",
+    "trimesh>=4.0",
+    "scikit-image>=0.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+fdm-viewer = "fdm_branch_slicer.cli:viewer_main"
+fdm-extraction-viewer = "fdm_branch_slicer.cli:extraction_viewer_main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
