@@ -1,0 +1,25 @@
+{
+  "model": {
+    "required": true,
+    "type": "Mesh",
+    "description": "模型幾何輸出。"
+  },
+  "slicing_layer": {
+    "required": true,
+    "type": "list[list[Polyline]]",
+    "hierarchy": ["layer", "polyline"],
+    "description": "依 layer 分組的 polyline。"
+  },
+  "point_set": {
+    "required": true,
+    "type": "list[list[list[Point]]]",
+    "hierarchy": ["layer", "polyline", "point"],
+    "description": "依 layer 與 polyline 分組的點集合。"
+  },
+  "plane_set": {
+    "required": true,
+    "type": "list[Plane]",
+    "hierarchy": ["layer", "plane"],
+    "description": "依 layer 分組的 plane。"
+  }
+}
