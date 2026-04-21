@@ -22,10 +22,10 @@
     "hierarchy": ["layer", "polyline"],
     "description": "依 layer 分組的 polyline。"
   },
-  "plane_set": {
+  "frame_set": {
     "required": true,
-    "type": "list[list[list[Plane]]]",
-    "hierarchy": ["layer", "polyline", "plane"],
-    "description": "依 layer 與 polyline 分組、對應每個點姿態的 plane。"
+    "type": "list[list[list[Frame]]]",
+    "hierarchy": ["layer", "polyline", "frame"],
+    "description": "依 layer 與 polyline 分組、對應每個點姿態的 frame。"
   }
 }

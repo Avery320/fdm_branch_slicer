@@ -33,6 +33,9 @@
     `planar` 方法入口
   - `viewer.py`
     單純模型 viewer 入口
+- `gh/`
+  - `planar_component.py`
+    Rhino 8 Grasshopper Python 3 component 的正式腳本
 
 目前 `planar` 已輸出：
 
@@ -41,7 +44,7 @@
 - `slicing_plane`
 - `point_set`
 - `polyline`
-- `plane_set`
+- `frame_set`
 
 
 ## 開發環境
@@ -81,3 +84,25 @@ fdm-viewer --model stl/zero_branch.stl
 ```bash
 fdm-planar-slicer --model stl/zero_branch.stl
 ```
+
+## Grasshopper
+
+- `gh/planar_component.py`
+  可直接貼入 Rhino 8 的 Grasshopper Python 3 component
+- component 會直接呼叫：
+  - `src/fdm_slicer/planar_grasshopper.py`
+  - `src/fdm_slicer/planar_slicing.py`
+- 建議輸入：
+  - `model`：`Mesh / Item`
+  - `layer_height`：`Number / Item`
+  - `slice_height_range`：`Number / List`
+  - `target_edge_length`：`Number / Item`
+  - `model_name`：`Text / Item`
+  - `run`：`Boolean / Item`
+- 輸出對應：
+  - `information`
+  - `model`
+  - `slicing_plane`
+  - `polyline`
+  - `point_set`
+  - `frame_set`

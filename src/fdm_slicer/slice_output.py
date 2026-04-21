@@ -6,12 +6,13 @@ from dataclasses import dataclass
 from dataclasses import field
 
 from compas.datastructures import Mesh
+from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polyline
 
 
-@dataclass(slots=True)
+@dataclass
 class SliceOutput:
     """所有切片方法共用的標準幾何輸出。"""
 
@@ -23,5 +24,5 @@ class SliceOutput:
     point_set: tuple[tuple[tuple[Point, ...], ...], ...] = field(default_factory=tuple)
     # 契約欄位：依 layer 分組的 polyline。
     polyline: tuple[tuple[Polyline, ...], ...] = field(default_factory=tuple)
-    # 契約欄位：依 layer 與 polyline 分組、對應每個點姿態的 plane。
-    plane_set: tuple[tuple[tuple[Plane, ...], ...], ...] = field(default_factory=tuple)
+    # 契約欄位：依 layer 與 polyline 分組、對應每個點姿態的 frame。
+    frame_set: tuple[tuple[tuple[Frame, ...], ...], ...] = field(default_factory=tuple)

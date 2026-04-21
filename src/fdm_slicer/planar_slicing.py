@@ -16,12 +16,14 @@ from pathlib import Path
 from typing import Sequence
 
 from compas.datastructures import Mesh
+from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polyline
 from compas_slicer.geometry import Layer
 from compas_slicer.pre_processing import remesh_mesh
 from compas_slicer.print_organization.planar_print_organizer import PlanarPrintOrganizer
+from compas_slicer.print_organization.print_organization_utilities import smooth_printpoints_up_vectors
 from compas_slicer.slicers import PlanarSlicer
 
 from .cli import add_model_argument
@@ -33,7 +35,7 @@ from .paths import default_information_path
 from .slice_output import SliceOutput
 
 
-@dataclass(slots=True)
+@dataclass
 class PlanarSlicingInput:
     """綁定 planar slicing 演算法的輸入參數。"""
 
@@ -55,7 +57,7 @@ class PlanarSlicingInput:
             raise ValueError("target_edge_length must be positive when provided.")
 
 
-@dataclass(slots=True)
+@dataclass
 class PlanarSlicingResult:
     """planar 方法專屬的切片結果。
 
@@ -167,21 +169,25 @@ def slice_planar(
     slicer.slice_model()
 
     # `PlanarPrintOrganizer` 會將每個 contour 點轉成帶姿態資訊的 PrintPoint。
-    # 這是建立 `point_set` 與 `plane_set` 的正確來源。
+    # 這是建立 `point_set` 與 `frame_set` 的正確來源。
     organizer = PlanarPrintOrganizer(slicer)
     organizer.create_printpoints()
+
+    # 直接使用官方提供的 up-vector 平滑工具，降低逐點姿態在路徑上翻轉的機率。
+    # 這裡不自創姿態演算法，只對官方 PrintPoint 結果做官方後處理。
+    smooth_printpoints_up_vectors(organizer, iterations=3, strength=0.4)
 
     # 將 COMPAS Slicer 與 PrintOrganizer 結果轉成共享幾何輸出契約。
     slicing_plane_output = _build_slicing_plane_output(slicer.layers)
     polyline_output = _build_polyline_output(slicer.layers)
     point_set_output = _build_point_set_output(organizer)
-    plane_set_output = _build_plane_set_output(organizer)
+    frame_set_output = _build_frame_set_output(organizer)
     slice_output = SliceOutput(
         model=model,
         slicing_plane=slicing_plane_output,
         point_set=point_set_output,
         polyline=polyline_output,
-        plane_set=plane_set_output,
+        frame_set=frame_set_output,
     )
 
     information = _build_planar_information(
@@ -291,27 +297,27 @@ def _build_point_set_output(
     return tuple(grouped_points)
 
 
-def _build_plane_set_output(
+def _build_frame_set_output(
     organizer: PlanarPrintOrganizer,
-) -> tuple[tuple[tuple[Plane, ...], ...], ...]:
-    """從 `PrintPoint.frame` 建立 `plane_set`。
+) -> tuple[tuple[tuple[Frame, ...], ...], ...]:
+    """從 `PrintPoint.frame` 建立 `frame_set`。
 
-    `plane_set` 是：
-    `layer -> polyline -> plane`
-    每個 plane 都對應 polyline 上的一個點姿態。
+    `frame_set` 是：
+    `layer -> polyline -> frame`
+    每個 frame 都對應 polyline 上的一個點姿態。
     """
 
-    grouped_planes: list[tuple[tuple[Plane, ...], ...]] = []
+    grouped_frames: list[tuple[tuple[Frame, ...], ...]] = []
     for print_layer in organizer.printpoints.layers:
-        path_planes: list[tuple[Plane, ...]] = []
+        path_frames: list[tuple[Frame, ...]] = []
         for print_path in print_layer.paths:
-            planes_per_path: list[Plane] = []
+            frames_per_path: list[Frame] = []
             for printpoint in print_path.printpoints:
                 frame = printpoint.frame if printpoint.frame is not None else printpoint.get_frame()
-                planes_per_path.append(Plane(frame.point, frame.zaxis))
-            path_planes.append(tuple(planes_per_path))
-        grouped_planes.append(tuple(path_planes))
-    return tuple(grouped_planes)
+                frames_per_path.append(Frame(frame.point, frame.xaxis, frame.yaxis))
+            path_frames.append(tuple(frames_per_path))
+        grouped_frames.append(tuple(path_frames))
+    return tuple(grouped_frames)
 
 
 def _build_planar_information(

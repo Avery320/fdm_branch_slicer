@@ -50,7 +50,7 @@ def create_viewer(
         _add_slicing_planes(viewer, slice_output)
         _add_polylines(viewer, slice_output)
         _add_point_set(viewer, slice_output)
-        _add_plane_set(viewer, slice_output)
+        _add_frame_set(viewer, slice_output)
 
     return viewer
 
@@ -148,35 +148,34 @@ def _add_point_set(viewer: Viewer, slice_output: SliceOutput) -> None:
             )
 
 
-def _add_plane_set(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `plane_set` 輸出加到 scene tree 中。
+def _add_frame_set(viewer: Viewer, slice_output: SliceOutput) -> None:
+    """將共享的 `frame_set` 輸出加到 scene tree 中。
 
     顯示階層直接對齊契約：
-    `plane_set -> layer_xx -> polyline_xx`
+    `frame_set -> layer_xx -> polyline_xx`
     """
 
-    if not slice_output.plane_set:
+    if not slice_output.frame_set:
         return
 
-    plane_group_root = viewer.scene.add_group(name="plane_set")
+    frame_group_root = viewer.scene.add_group(name="frame_set")
 
-    for layer_index, path_planes in enumerate(slice_output.plane_set):
+    for layer_index, path_frames in enumerate(slice_output.frame_set):
         layer_group = viewer.scene.add_group(
             name=f"layer_{layer_index:02d}",
-            parent=plane_group_root,
+            parent=frame_group_root,
         )
-        for path_index, planes in enumerate(path_planes):
-            if not planes:
+        for path_index, frames in enumerate(path_frames):
+            if not frames:
                 continue
-            # 同一路徑上的姿態 plane 用 Collection 顯示，
-            # 避免在 scene tree 內建立大量單獨 plane 節點。
+            # 同一路徑上的姿態 frame 用 Collection 顯示，
+            # 避免在 scene tree 內建立大量單獨 frame 節點。
             viewer.scene.add(
-                Collection(list(planes)),
+                Collection(list(frames)),
                 name=f"polyline_{path_index:02d}",
                 parent=layer_group,
                 facecolor=Color.from_rgb255(30, 136, 229),
                 linecolor=Color.from_rgb255(30, 136, 229),
-                opacity=0.08,
-                planesize=1,
+                opacity=0.35,
                 show_points=False,
             )

@@ -11,6 +11,7 @@ def test_slice_planar_stl_returns_standard_outputs() -> None:
     """Planar slicing 應建立 information 與完整標準幾何輸出。"""
 
     model = load_model(default_stl_path())
+    parameters = load_planar_input()
     result = slice_planar(model, model_path=default_stl_path())
 
     assert result.information["layer_count"] > 0
@@ -20,14 +21,15 @@ def test_slice_planar_stl_returns_standard_outputs() -> None:
     assert result.information["Model"].endswith("stl/zero_branch.stl")
     assert result.information["source_mesh_vertices"] == model.number_of_vertices()
     assert result.information["source_mesh_faces"] == model.number_of_faces()
-    assert result.information["target_edge_length"] is None
-    assert result.information["layer_height"] == 20.0
-    assert result.information["slice_height_range"] is None
-    assert result.slice_output.model is model
+    assert result.information["target_edge_length"] == parameters.target_edge_length
+    assert result.information["layer_height"] == parameters.layer_height
+    assert result.information["slice_height_range"] == parameters.slice_height_range
+    assert result.slice_output.model.number_of_vertices() == result.information["mesh_vertices"]
+    assert result.slice_output.model.number_of_faces() == result.information["mesh_faces"]
     assert len(result.slice_output.slicing_plane) == result.information["layer_count"]
     assert len(result.slice_output.polyline) == result.information["layer_count"]
     assert len(result.slice_output.point_set) == result.information["layer_count"]
-    assert len(result.slice_output.plane_set) == result.information["layer_count"]
+    assert len(result.slice_output.frame_set) == result.information["layer_count"]
     assert (
         sum(len(polylines) for polylines in result.slice_output.polyline)
         == result.information["path_count"]
@@ -37,7 +39,7 @@ def test_slice_planar_stl_returns_standard_outputs() -> None:
         == result.information["path_count"]
     )
     assert (
-        sum(len(path_planes) for path_planes in result.slice_output.plane_set)
+        sum(len(path_frames) for path_frames in result.slice_output.frame_set)
         == result.information["path_count"]
     )
     assert all(
@@ -51,26 +53,26 @@ def test_slice_planar_stl_returns_standard_outputs() -> None:
         for points in path_points
     )
     assert all(
-        len(planes) >= 2
-        for path_planes in result.slice_output.plane_set
-        for planes in path_planes
+        len(frames) >= 2
+        for path_frames in result.slice_output.frame_set
+        for frames in path_frames
     )
     assert all(
-        len(polylines) == len(path_points) == len(path_planes)
-        for polylines, path_points, path_planes in zip(
+        len(polylines) == len(path_points) == len(path_frames)
+        for polylines, path_points, path_frames in zip(
             result.slice_output.polyline,
             result.slice_output.point_set,
-            result.slice_output.plane_set,
+            result.slice_output.frame_set,
         )
     )
     assert all(
-        len(polyline.points) == len(points) == len(planes)
-        for polylines, path_points, path_planes in zip(
+        len(polyline.points) == len(points) == len(frames)
+        for polylines, path_points, path_frames in zip(
             result.slice_output.polyline,
             result.slice_output.point_set,
-            result.slice_output.plane_set,
+            result.slice_output.frame_set,
         )
-        for polyline, points, planes in zip(polylines, path_points, path_planes)
+        for polyline, points, frames in zip(polylines, path_points, path_frames)
     )
 
 
@@ -79,9 +81,9 @@ def test_load_planar_input_reads_bound_config() -> None:
 
     parameters = load_planar_input()
 
-    assert parameters.layer_height == 20.0
+    assert parameters.layer_height == 5.0
     assert parameters.slice_height_range is None
-    assert parameters.target_edge_length is None
+    assert parameters.target_edge_length == 2.0
 
 
 def test_load_planar_information_fields_reads_bound_config() -> None:
