@@ -17,11 +17,11 @@ class SliceOutput:
 
     # 契約欄位：原始模型幾何。
     model: Mesh
-    # 契約欄位：依 layer 直接分組的切片 polyline。
-    # 維持 layer -> polyline 的階層，以對應預期的 Grasshopper tree。
-    slicing_layer: tuple[tuple[Polyline, ...], ...]
-    # 保留契約欄位：提供未來方法使用的分組點集合。
-    # 先用空集合而不是 None，讓所有方法在尚未實作前仍符合共享契約。
+    # 契約欄位：依 layer 對齊的切片平面。
+    slicing_plane: tuple[Plane, ...] = field(default_factory=tuple)
+    # 契約欄位：依 layer 與 polyline 分組的點集合。
     point_set: tuple[tuple[tuple[Point, ...], ...], ...] = field(default_factory=tuple)
-    # 保留契約欄位：提供未來方法使用的各 layer plane 集合。
-    plane_set: tuple[Plane, ...] = field(default_factory=tuple)
+    # 契約欄位：依 layer 分組的 polyline。
+    polyline: tuple[tuple[Polyline, ...], ...] = field(default_factory=tuple)
+    # 契約欄位：依 layer 與 polyline 分組、對應每個點姿態的 plane。
+    plane_set: tuple[tuple[tuple[Plane, ...], ...], ...] = field(default_factory=tuple)

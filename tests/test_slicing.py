@@ -7,8 +7,8 @@ from fdm_slicer.planar_slicing import load_planar_input
 from fdm_slicer.planar_slicing import slice_planar
 
 
-def test_slice_planar_stl_returns_layers() -> None:
-    """Planar slicing 應建立 information 與 layer 幾何輸出。"""
+def test_slice_planar_stl_returns_standard_outputs() -> None:
+    """Planar slicing 應建立 information 與完整標準幾何輸出。"""
 
     model = load_model(default_stl_path())
     result = slice_planar(model, model_path=default_stl_path())
@@ -21,17 +21,53 @@ def test_slice_planar_stl_returns_layers() -> None:
     assert result.information["layer_height"] == 5.0
     assert result.information["slice_height_range"] is None
     assert result.slice_output.model is model
-    assert len(result.slice_output.slicing_layer) == result.information["layer_count"]
-    assert result.slice_output.point_set == ()
-    assert result.slice_output.plane_set == ()
+    assert len(result.slice_output.slicing_plane) == result.information["layer_count"]
+    assert len(result.slice_output.polyline) == result.information["layer_count"]
+    assert len(result.slice_output.point_set) == result.information["layer_count"]
+    assert len(result.slice_output.plane_set) == result.information["layer_count"]
     assert (
-        sum(len(polylines) for polylines in result.slice_output.slicing_layer)
+        sum(len(polylines) for polylines in result.slice_output.polyline)
+        == result.information["path_count"]
+    )
+    assert (
+        sum(len(path_points) for path_points in result.slice_output.point_set)
+        == result.information["path_count"]
+    )
+    assert (
+        sum(len(path_planes) for path_planes in result.slice_output.plane_set)
         == result.information["path_count"]
     )
     assert all(
         len(polyline.points) >= 2
-        for polylines in result.slice_output.slicing_layer
+        for polylines in result.slice_output.polyline
         for polyline in polylines
+    )
+    assert all(
+        len(points) >= 2
+        for path_points in result.slice_output.point_set
+        for points in path_points
+    )
+    assert all(
+        len(planes) >= 2
+        for path_planes in result.slice_output.plane_set
+        for planes in path_planes
+    )
+    assert all(
+        len(polylines) == len(path_points) == len(path_planes)
+        for polylines, path_points, path_planes in zip(
+            result.slice_output.polyline,
+            result.slice_output.point_set,
+            result.slice_output.plane_set,
+        )
+    )
+    assert all(
+        len(polyline.points) == len(points) == len(planes)
+        for polylines, path_points, path_planes in zip(
+            result.slice_output.polyline,
+            result.slice_output.point_set,
+            result.slice_output.plane_set,
+        )
+        for polyline, points, planes in zip(polylines, path_points, path_planes)
     )
 
 

@@ -33,6 +33,15 @@
   - `viewer.py`
     單純模型 viewer 入口
 
+目前 `planar` 已輸出：
+
+- `information`
+- `model`
+- `slicing_plane`
+- `point_set`
+- `polyline`
+- `plane_set`
+
 
 ## 開發環境
 

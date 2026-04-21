@@ -45,7 +45,8 @@ def create_viewer(
     )
 
     if slice_output is not None:
-        _add_slice_layers(viewer, slice_output)
+        _add_slicing_planes(viewer, slice_output)
+        _add_polylines(viewer, slice_output)
 
     return viewer
 
@@ -69,17 +70,34 @@ def viewer_main(argv: Sequence[str] | None = None) -> None:
         viewer.show()
 
 
-def _add_slice_layers(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `slicing_layer` 輸出加到 scene tree 中。
+def _add_slicing_planes(viewer: Viewer, slice_output: SliceOutput) -> None:
+    """將共享的 `slicing_plane` 輸出加到 scene tree 中。"""
+
+    if not slice_output.slicing_plane:
+        return
+
+    plane_group_root = viewer.scene.add_group(name="slicing_plane")
+    for layer_index, plane in enumerate(slice_output.slicing_plane):
+        viewer.scene.add(
+            plane,
+            name=f"layer_{layer_index:02d}",
+            parent=plane_group_root,
+            show_lines=True,
+            opacity=0.10,
+        )
+
+
+def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
+    """將共享的 `polyline` 輸出加到 scene tree 中。
 
     viewer tree 直接鏡像契約階層，讓名稱與未來 Grasshopper output 保持一致：
-    `slicing_layer -> layer_xx -> polyline_xx`
+    `polyline -> layer_xx -> polyline_xx`
     """
 
     path_color = Color.from_rgb255(245, 124, 0)
-    layer_group_root = viewer.scene.add_group(name="slicing_layer")
+    layer_group_root = viewer.scene.add_group(name="polyline")
 
-    for layer_index, polylines in enumerate(slice_output.slicing_layer):
+    for layer_index, polylines in enumerate(slice_output.polyline):
         # 在 viewer tree 中直接對齊 slice_output 契約。
         layer_group = viewer.scene.add_group(
             name=f"layer_{layer_index:02d}",

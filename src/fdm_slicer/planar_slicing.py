@@ -16,8 +16,11 @@ from pathlib import Path
 from typing import Sequence
 
 from compas.datastructures import Mesh
+from compas.geometry import Plane
+from compas.geometry import Point
 from compas.geometry import Polyline
 from compas_slicer.geometry import Layer
+from compas_slicer.print_organization.planar_print_organizer import PlanarPrintOrganizer
 from compas_slicer.slicers import PlanarSlicer
 
 from .cli import add_model_argument
@@ -142,13 +145,22 @@ def slice_planar(
     )
     slicer.slice_model()
 
-    # 將 COMPAS Slicer 的 layer 結果轉成共享幾何輸出契約。
-    slicing_layer_output = _build_slicing_layer_output(slicer.layers)
+    # `PlanarPrintOrganizer` 會將每個 contour 點轉成帶姿態資訊的 PrintPoint。
+    # 這是建立 `point_set` 與 `plane_set` 的正確來源。
+    organizer = PlanarPrintOrganizer(slicer)
+    organizer.create_printpoints()
+
+    # 將 COMPAS Slicer 與 PrintOrganizer 結果轉成共享幾何輸出契約。
+    slicing_plane_output = _build_slicing_plane_output(slicer.layers)
+    polyline_output = _build_polyline_output(slicer.layers)
+    point_set_output = _build_point_set_output(organizer)
+    plane_set_output = _build_plane_set_output(organizer)
     slice_output = SliceOutput(
         model=model,
-        slicing_layer=slicing_layer_output,
-        point_set=tuple(),
-        plane_set=tuple(),
+        slicing_plane=slicing_plane_output,
+        point_set=point_set_output,
+        polyline=polyline_output,
+        plane_set=plane_set_output,
     )
 
     information = _build_planar_information(
@@ -196,10 +208,29 @@ def planar_slicer_main(argv: Sequence[str] | None = None) -> None:
         viewer.show()
 
 
-def _build_slicing_layer_output(
+def _build_slicing_plane_output(
+    raw_layers: tuple[Layer, ...] | list[Layer],
+) -> tuple[Plane, ...]:
+    """建立與輸出 layer 一一對應的 `slicing_plane`。
+
+    官方 `PlanarSlicer` 以水平 plane 做切片。
+    這裡依照最終保留下來的每個 layer 實際高度建立 plane，
+    避免和被後處理移除的無效層產生索引偏差。
+    """
+
+    planes: list[Plane] = []
+    for raw_layer in raw_layers:
+        if not raw_layer.paths or not raw_layer.paths[0].points:
+            continue
+        z_value = raw_layer.paths[0].points[0].z
+        planes.append(Plane((0.0, 0.0, z_value), (0.0, 0.0, 1.0)))
+    return tuple(planes)
+
+
+def _build_polyline_output(
     raw_layers: tuple[Layer, ...] | list[Layer],
 ) -> tuple[tuple[Polyline, ...], ...]:
-    """將 COMPAS Slicer paths 轉成共享的 `slicing_layer` 結構。
+    """將 COMPAS Slicer paths 轉成共享的 `polyline` 結構。
 
     結果刻意只扁平到：
     `layer -> polyline`
@@ -217,6 +248,48 @@ def _build_slicing_layer_output(
             paths.append(Polyline([(point.x, point.y, point.z) for point in path.points]))
         grouped_polylines.append(tuple(paths))
     return tuple(grouped_polylines)
+
+
+def _build_point_set_output(
+    organizer: PlanarPrintOrganizer,
+) -> tuple[tuple[tuple[Point, ...], ...], ...]:
+    """從 `PrintPoint` 建立 `point_set`。
+
+    `point_set` 是：
+    `layer -> polyline -> point`
+    位置直接來自每個 `PrintPoint.pt`。
+    """
+
+    grouped_points: list[tuple[tuple[Point, ...], ...]] = []
+    for print_layer in organizer.printpoints.layers:
+        path_points: list[tuple[Point, ...]] = []
+        for print_path in print_layer.paths:
+            path_points.append(tuple(Point(pp.pt.x, pp.pt.y, pp.pt.z) for pp in print_path.printpoints))
+        grouped_points.append(tuple(path_points))
+    return tuple(grouped_points)
+
+
+def _build_plane_set_output(
+    organizer: PlanarPrintOrganizer,
+) -> tuple[tuple[tuple[Plane, ...], ...], ...]:
+    """從 `PrintPoint.frame` 建立 `plane_set`。
+
+    `plane_set` 是：
+    `layer -> polyline -> plane`
+    每個 plane 都對應 polyline 上的一個點姿態。
+    """
+
+    grouped_planes: list[tuple[tuple[Plane, ...], ...]] = []
+    for print_layer in organizer.printpoints.layers:
+        path_planes: list[tuple[Plane, ...]] = []
+        for print_path in print_layer.paths:
+            planes_per_path: list[Plane] = []
+            for printpoint in print_path.printpoints:
+                frame = printpoint.frame if printpoint.frame is not None else printpoint.get_frame()
+                planes_per_path.append(Plane(frame.point, frame.zaxis))
+            path_planes.append(tuple(planes_per_path))
+        grouped_planes.append(tuple(path_planes))
+    return tuple(grouped_planes)
 
 
 def _build_planar_information(

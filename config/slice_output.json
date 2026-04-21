@@ -4,11 +4,11 @@
     "type": "Mesh",
     "description": "模型幾何輸出。"
   },
-  "slicing_layer": {
+  "slicing_plane": {
     "required": true,
-    "type": "list[list[Polyline]]",
-    "hierarchy": ["layer", "polyline"],
-    "description": "依 layer 分組的 polyline。"
+    "type": "list[Plane]",
+    "hierarchy": ["layer", "plane"],
+    "description": "依 layer 排列的切片平面。"
   },
   "point_set": {
     "required": true,
@@ -16,10 +16,16 @@
     "hierarchy": ["layer", "polyline", "point"],
     "description": "依 layer 與 polyline 分組的點集合。"
   },
+  "polyline": {
+    "required": true,
+    "type": "list[list[Polyline]]",
+    "hierarchy": ["layer", "polyline"],
+    "description": "依 layer 分組的 polyline。"
+  },
   "plane_set": {
     "required": true,
-    "type": "list[Plane]",
-    "hierarchy": ["layer", "plane"],
-    "description": "依 layer 分組的 plane。"
+    "type": "list[list[list[Plane]]]",
+    "hierarchy": ["layer", "polyline", "plane"],
+    "description": "依 layer 與 polyline 分組、對應每個點姿態的 plane。"
   }
 }
