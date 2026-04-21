@@ -1,6 +1,6 @@
 {
   "_comment_method": "此檔案綁定 planar slicing 演算法的輸入契約。",
-  "layer_height": 5.0,
+  "layer_height": 20.0,
   "_comment_slice_height_range": "相對於模型最低 Z。 [20, 60] 代表從 min_z + 20 切到 min_z + 60。",
   "slice_height_range": null
 }

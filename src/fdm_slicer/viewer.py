@@ -12,7 +12,9 @@ from typing import Sequence
 
 from compas.colors import Color
 from compas.datastructures import Mesh
+from compas.geometry import Pointcloud
 from compas_viewer import Viewer
+from compas_viewer.scene import Collection
 
 from .cli import add_model_argument
 from .cli import add_no_show_argument
@@ -47,6 +49,8 @@ def create_viewer(
     if slice_output is not None:
         _add_slicing_planes(viewer, slice_output)
         _add_polylines(viewer, slice_output)
+        _add_point_set(viewer, slice_output)
+        _add_plane_set(viewer, slice_output)
 
     return viewer
 
@@ -83,7 +87,7 @@ def _add_slicing_planes(viewer: Viewer, slice_output: SliceOutput) -> None:
             name=f"layer_{layer_index:02d}",
             parent=plane_group_root,
             show_lines=True,
-            opacity=0.10,
+            opacity=2.5,
         )
 
 
@@ -111,4 +115,68 @@ def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
                 parent=layer_group,
                 linecolor=path_color,
                 linewidth=2.0,
+            )
+
+
+def _add_point_set(viewer: Viewer, slice_output: SliceOutput) -> None:
+    """將共享的 `point_set` 輸出加到 scene tree 中。
+
+    顯示階層直接對齊契約：
+    `point_set -> layer_xx -> polyline_xx`
+    """
+
+    if not slice_output.point_set:
+        return
+
+    point_group_root = viewer.scene.add_group(name="point_set")
+
+    for layer_index, point_paths in enumerate(slice_output.point_set):
+        layer_group = viewer.scene.add_group(
+            name=f"layer_{layer_index:02d}",
+            parent=point_group_root,
+        )
+        for path_index, points in enumerate(point_paths):
+            if not points:
+                continue
+            # 同一路徑的點使用 Pointcloud 顯示，避免在 scene tree 內建立大量單點物件。
+            viewer.scene.add(
+                Pointcloud(list(points)),
+                name=f"polyline_{path_index:02d}",
+                parent=layer_group,
+                pointcolor=Color.from_rgb255(220, 20, 60),
+                pointsize=20,
+            )
+
+
+def _add_plane_set(viewer: Viewer, slice_output: SliceOutput) -> None:
+    """將共享的 `plane_set` 輸出加到 scene tree 中。
+
+    顯示階層直接對齊契約：
+    `plane_set -> layer_xx -> polyline_xx`
+    """
+
+    if not slice_output.plane_set:
+        return
+
+    plane_group_root = viewer.scene.add_group(name="plane_set")
+
+    for layer_index, path_planes in enumerate(slice_output.plane_set):
+        layer_group = viewer.scene.add_group(
+            name=f"layer_{layer_index:02d}",
+            parent=plane_group_root,
+        )
+        for path_index, planes in enumerate(path_planes):
+            if not planes:
+                continue
+            # 同一路徑上的姿態 plane 用 Collection 顯示，
+            # 避免在 scene tree 內建立大量單獨 plane 節點。
+            viewer.scene.add(
+                Collection(list(planes)),
+                name=f"polyline_{path_index:02d}",
+                parent=layer_group,
+                facecolor=Color.from_rgb255(30, 136, 229),
+                linecolor=Color.from_rgb255(30, 136, 229),
+                opacity=0.08,
+                planesize=1,
+                show_points=False,
             )
