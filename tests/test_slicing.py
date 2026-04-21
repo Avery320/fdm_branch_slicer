@@ -18,7 +18,10 @@ def test_slice_planar_stl_returns_standard_outputs() -> None:
     assert result.information["point_count"] > 0
     assert result.information["method"] == "planar"
     assert result.information["Model"].endswith("stl/zero_branch.stl")
-    assert result.information["layer_height"] == 5.0
+    assert result.information["source_mesh_vertices"] == model.number_of_vertices()
+    assert result.information["source_mesh_faces"] == model.number_of_faces()
+    assert result.information["target_edge_length"] is None
+    assert result.information["layer_height"] == 20.0
     assert result.information["slice_height_range"] is None
     assert result.slice_output.model is model
     assert len(result.slice_output.slicing_plane) == result.information["layer_count"]
@@ -76,8 +79,9 @@ def test_load_planar_input_reads_bound_config() -> None:
 
     parameters = load_planar_input()
 
-    assert parameters.layer_height == 5.0
+    assert parameters.layer_height == 20.0
     assert parameters.slice_height_range is None
+    assert parameters.target_edge_length is None
 
 
 def test_load_planar_information_fields_reads_bound_config() -> None:
@@ -87,3 +91,4 @@ def test_load_planar_information_fields_reads_bound_config() -> None:
 
     assert fields[0] == "Model"
     assert fields[-1] == "point_count"
+    assert "target_edge_length" in fields

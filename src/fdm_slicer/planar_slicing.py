@@ -20,6 +20,7 @@ from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polyline
 from compas_slicer.geometry import Layer
+from compas_slicer.pre_processing import remesh_mesh
 from compas_slicer.print_organization.planar_print_organizer import PlanarPrintOrganizer
 from compas_slicer.slicers import PlanarSlicer
 
@@ -40,6 +41,8 @@ class PlanarSlicingInput:
     layer_height: float = 5.0
     # 相對於模型最低 Z 的可選高度範圍。
     slice_height_range: tuple[float, float] | None = None
+    # 切片前使用官方 remesh 的目標邊長。None 代表不啟用。
+    target_edge_length: float | None = None
 
     def __post_init__(self) -> None:
         """在載入後驗證綁定的 planar input 契約。"""
@@ -48,6 +51,8 @@ class PlanarSlicingInput:
             raise ValueError("layer_height must be positive.")
         if self.slice_height_range is not None and self.slice_height_range[0] > self.slice_height_range[1]:
             raise ValueError("slice_height_range must be ordered as (start, end).")
+        if self.target_edge_length is not None and self.target_edge_length <= 0:
+            raise ValueError("target_edge_length must be positive when provided.")
 
 
 @dataclass(slots=True)
@@ -90,6 +95,11 @@ def load_planar_input(config_path: str | Path | None = None) -> PlanarSlicingInp
     return PlanarSlicingInput(
         layer_height=float(data.get("layer_height", 5.0)),
         slice_height_range=slice_height_range,
+        target_edge_length=(
+            float(data["target_edge_length"])
+            if data.get("target_edge_length") is not None
+            else None
+        ),
     )
 
 
@@ -133,9 +143,20 @@ def slice_planar(
     """
 
     input_parameters = input_parameters or load_planar_input()
+    source_model = model
     # Information 屬於方法專屬輸出，所以欄位順序由 planar 契約決定，
     # 而不是寫死在共享層中。
     information_fields = load_planar_information_fields()
+
+    # 使用官方前處理 remesh 作為切片前的 mesh 密度控制。
+    # 這會直接影響 mesh-plane intersection 的輪廓點數。
+    if input_parameters.target_edge_length is not None:
+        model = remesh_mesh(
+            model,
+            target_edge_length=input_parameters.target_edge_length,
+            number_of_iterations=10,
+            do_project=True,
+        )
 
     # `PlanarSlicer` 是官方的 COMPAS Slicer 演算法實作。
     slicer = PlanarSlicer(
@@ -166,6 +187,7 @@ def slice_planar(
     information = _build_planar_information(
         model_path=model_path,
         model=model,
+        source_model=source_model,
         raw_layers=tuple(slicer.layers),
         input_parameters=input_parameters,
         field_order=information_fields,
@@ -296,6 +318,7 @@ def _build_planar_information(
     *,
     model_path: str | Path,
     model: Mesh,
+    source_model: Mesh,
     raw_layers: tuple[Layer, ...],
     input_parameters: PlanarSlicingInput,
     field_order: tuple[str, ...],
@@ -311,7 +334,10 @@ def _build_planar_information(
 
     raw_information: dict[str, int | float | str | tuple[float, float] | None] = {
         "Model": str(model_path),
+        "source_mesh_vertices": source_model.number_of_vertices(),
+        "source_mesh_faces": source_model.number_of_faces(),
         "method": "planar",
+        "target_edge_length": input_parameters.target_edge_length,
         "mesh_vertices": model.number_of_vertices(),
         "mesh_faces": model.number_of_faces(),
         "layer_height": input_parameters.layer_height,

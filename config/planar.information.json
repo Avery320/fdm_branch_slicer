@@ -2,7 +2,10 @@
   "_comment_method": "此檔案綁定 planar slicing 演算法的 information 輸出契約。",
   "fields": [
     "Model",
+    "source_mesh_vertices",
+    "source_mesh_faces",
     "method",
+    "target_edge_length",
     "mesh_vertices",
     "mesh_faces",
     "layer_height",

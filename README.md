@@ -23,6 +23,7 @@
 - `config/`
   - `planar.default.json`
     `planar` 的輸入參數
+    目前包含 `layer_height`、`slice_height_range` 與切片前 `target_edge_length`
   - `planar.information.json`
     `planar` 的 `information` 欄位順序
   - `slice_output.json`
