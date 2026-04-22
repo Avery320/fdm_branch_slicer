@@ -22,6 +22,21 @@ from .cli import load_model
 from .slice_output import SliceOutput
 
 
+# 只保留目前實際需要常調的 point / frame / camera 參數。
+VIEWER_POINT_COLOR = Color.from_rgb255(0, 0, 255)
+VIEWER_POINT_SIZE = 15
+
+VIEWER_FRAME_COLOR = Color.from_rgb255(30, 136, 229)
+VIEWER_FRAME_OPACITY = 15
+VIEWER_FRAME_SHOW_POINTS = False
+VIEWER_FRAME_SIZE_FACTOR = 0.025
+
+VIEWER_CAMERA_DISTANCE_FACTOR = 2.0
+VIEWER_CAMERA_HEIGHT_FACTOR = 1.0
+VIEWER_CAMERA_NEAR_FACTOR = 0.005
+VIEWER_CAMERA_FAR_FACTOR = 10.0
+
+
 def create_viewer(
     model: Mesh,
     slice_output: SliceOutput | None = None,
@@ -37,6 +52,7 @@ def create_viewer(
     """
 
     viewer = Viewer(show_grid=False)
+    _configure_default_camera(viewer, model)
     # 根層模型名稱直接對齊 `slice_output.json` 的契約命名。
     viewer.scene.add(
         model,
@@ -98,7 +114,6 @@ def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
     `polyline -> layer_xx -> polyline_xx`
     """
 
-    path_color = Color.from_rgb255(245, 124, 0)
     layer_group_root = viewer.scene.add_group(name="polyline")
 
     for layer_index, polylines in enumerate(slice_output.polyline):
@@ -113,7 +128,7 @@ def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
                 polyline,
                 name=f"polyline_{path_index:02d}",
                 parent=layer_group,
-                linecolor=path_color,
+                linecolor=Color.from_rgb255(245, 124, 0),
                 linewidth=2.0,
             )
 
@@ -143,8 +158,8 @@ def _add_point_set(viewer: Viewer, slice_output: SliceOutput) -> None:
                 Pointcloud(list(points)),
                 name=f"polyline_{path_index:02d}",
                 parent=layer_group,
-                pointcolor=Color.from_rgb255(220, 20, 60),
-                pointsize=20,
+                pointcolor=VIEWER_POINT_COLOR,
+                pointsize=VIEWER_POINT_SIZE,
             )
 
 
@@ -158,6 +173,8 @@ def _add_frame_set(viewer: Viewer, slice_output: SliceOutput) -> None:
     if not slice_output.frame_set:
         return
 
+    _, max_size = _get_model_view_metrics(slice_output.model)
+    frame_size = max_size * VIEWER_FRAME_SIZE_FACTOR
     frame_group_root = viewer.scene.add_group(name="frame_set")
 
     for layer_index, path_frames in enumerate(slice_output.frame_set):
@@ -174,8 +191,34 @@ def _add_frame_set(viewer: Viewer, slice_output: SliceOutput) -> None:
                 Collection(list(frames)),
                 name=f"polyline_{path_index:02d}",
                 parent=layer_group,
-                facecolor=Color.from_rgb255(30, 136, 229),
-                linecolor=Color.from_rgb255(30, 136, 229),
-                opacity=0.35,
-                show_points=False,
+                size=frame_size,
+                facecolor=VIEWER_FRAME_COLOR,
+                linecolor=VIEWER_FRAME_COLOR,
+                opacity=VIEWER_FRAME_OPACITY,
+                show_points=VIEWER_FRAME_SHOW_POINTS,
             )
+
+
+def _configure_default_camera(viewer: Viewer, model: Mesh) -> None:
+    """依模型尺寸設定預設視角與景深。"""
+
+    center, max_size = _get_model_view_metrics(model)
+
+    viewer.renderer.camera.reset_position(view="perspective")
+    viewer.renderer.camera.target = [center.x, center.y, center.z]
+    viewer.renderer.camera.position = [
+        center.x - max_size * VIEWER_CAMERA_DISTANCE_FACTOR,
+        center.y - max_size * VIEWER_CAMERA_DISTANCE_FACTOR,
+        center.z + max_size * VIEWER_CAMERA_HEIGHT_FACTOR,
+    ]
+    viewer.renderer.camera.near = max(0.1, max_size * VIEWER_CAMERA_NEAR_FACTOR)
+    viewer.renderer.camera.far = max(1000.0, max_size * VIEWER_CAMERA_FAR_FACTOR)
+
+
+def _get_model_view_metrics(model: Mesh):
+    """回傳 viewer 相關的共用模型尺度資訊。"""
+
+    box = model.aabb()
+    center = box.frame.point
+    max_size = max(box.xsize, box.ysize, box.zsize, 1.0)
+    return center, max_size
