@@ -34,6 +34,7 @@ from .cli import load_model
 from .cli import print_information
 from .paths import default_config_path
 from .paths import default_information_path
+from .paths import project_root
 from .slice_output import SliceOutput
 
 
@@ -129,12 +130,14 @@ def slice_interpolation(
     *,
     model_path: str | Path,
     input_parameters: InterpolationSlicingInput | None = None,
+    data_path: str | Path | None = None,
 ) -> InterpolationSlicingResult:
     """執行官方 interpolation slicer，並建立方法輸出與共享輸出。"""
 
     input_parameters = input_parameters or load_interpolation_input()
     source_model = model
     information_fields = load_interpolation_information_fields()
+    output_data_path = Path(data_path) if data_path is not None else project_root()
 
     if input_parameters.target_edge_length is not None:
         model = remesh_mesh(
@@ -151,13 +154,13 @@ def slice_interpolation(
     create_mesh_boundary_attributes(model, low_boundary_vs, high_boundary_vs)
 
     config = InterpolationConfig(avg_layer_height=input_parameters.avg_layer_height)
-    preprocessor = InterpolationSlicingPreprocessor(model, config)
+    preprocessor = InterpolationSlicingPreprocessor(model, config, DATA_PATH=output_data_path)
     preprocessor.create_compound_targets()
 
     slicer = InterpolationSlicer(model, preprocessor, config)
     slicer.slice_model()
 
-    organizer = InterpolationPrintOrganizer(slicer, config)
+    organizer = InterpolationPrintOrganizer(slicer, config, DATA_PATH=output_data_path)
     organizer.create_printpoints()
     smooth_printpoints_up_vectors(organizer, iterations=3, strength=0.4)
 

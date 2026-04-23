@@ -5,6 +5,7 @@
 - layer_height : Number / Item
 - slice_height_range : Number / List
 - target_edge_length : Number / Item
+- flip_frame : Boolean / Item
 - model_name : Text / Item
 - run : Boolean / Item
 
@@ -119,6 +120,7 @@ information, model, slicing_plane, polyline, point_set, frame_set = run_planar_g
     layer_height=None if layer_height is None else float(layer_height),
     slice_height_range=_coerce_slice_height_range(slice_height_range),
     target_edge_length=None if target_edge_length is None else float(target_edge_length),
+    flip_frame=None if flip_frame is None else bool(flip_frame),
     model_name=model_name,
     run=bool(run) if run is not None else True,
 )

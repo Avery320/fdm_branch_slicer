@@ -27,6 +27,7 @@ def run_planar_grasshopper_component(
     layer_height: float | None = None,
     slice_height_range: tuple[float, float] | None = None,
     target_edge_length: float | None = None,
+    flip_frame: bool | None = None,
     model_name: str | Path | None = None,
     run: bool = True,
 ) -> tuple[dict[str, object] | None, Any, list[Any] | None, list[list[Any]] | None, list[list[list[Any]]] | None, list[list[list[Any]]] | None]:
@@ -42,6 +43,8 @@ def run_planar_grasshopper_component(
         可選覆寫的切片高度範圍。若為 `None`，沿用 `planar.default.json`。
     target_edge_length
         可選覆寫的 remesh 目標邊長。若為 `None`，沿用 `planar.default.json`。
+    flip_frame
+        可選覆寫的 frame 翻轉開關。若為 `None`，沿用 `planar.default.json`。
     model_name
         可選的模型名稱，會寫入 `information["Model"]`。
         若未提供，預設使用 `"<gh_mesh>"`。
@@ -67,6 +70,7 @@ def run_planar_grasshopper_component(
         layer_height=default_input.layer_height if layer_height is None else layer_height,
         slice_height_range=default_input.slice_height_range if slice_height_range is None else slice_height_range,
         target_edge_length=default_input.target_edge_length if target_edge_length is None else target_edge_length,
+        flip_frame=default_input.flip_frame if flip_frame is None else flip_frame,
     )
 
     compas_model = _to_compas_mesh(model, rhino_geometry)

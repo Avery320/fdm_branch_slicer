@@ -84,8 +84,8 @@ def test_load_interpolation_input_reads_bound_config() -> None:
 
     parameters = load_interpolation_input()
 
-    assert parameters.avg_layer_height == 5.0
-    assert parameters.target_edge_length == 5.0
+    assert parameters.avg_layer_height == 50.0
+    assert parameters.target_edge_length == 200.0
     assert parameters.boundary_axis == "z"
     assert parameters.flip_frame is True
 
