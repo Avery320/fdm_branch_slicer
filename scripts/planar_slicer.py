@@ -3,6 +3,24 @@
 這個檔案存在的目的，是讓本機開發時可以直接使用：
 `python scripts/planar_slicer.py ...`
 而不必先安裝整個套件。
+
+目前 planar 方法的演算法邏輯如下：
+1. 讀取 `planar.default.json` 綁定的輸入參數。
+2. 載入 STL 模型，必要時先依 `target_edge_length` 做官方 remesh。
+3. 以 `layer_height` 與可選的 `slice_height_range` 建立固定高度的水平切片邏輯。
+4. 交給官方 `PlanarSlicer` 沿著 Z 方向切出各層 contour paths。
+5. 將切片結果交給 `PlanarPrintOrganizer` 建立每個點的 `PrintPoint`。
+6. 從 `PrintPoint` 整理出共用輸出契約：
+   - `model`
+   - `slicing_plane`
+   - `point_set`
+   - `polyline`
+   - `frame_set`
+
+要注意的是：
+- 這個方法是固定高度的 planar slicing，不是 nonplanar slicing。
+- `slicing_plane` 是水平切片平面，法向固定與 world Z 對齊。
+- `frame_set` 是在切片完成後，由 print organizer 依點位姿態建立，不是切片本身直接輸出的幾何。
 """
 
 from __future__ import annotations

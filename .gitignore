@@ -1,6 +1,7 @@
 # ingore personal dev folders
 gh_file
 stl
+output
 
 
 # Byte-compiled / optimized / DLL files
@@ -216,4 +217,3 @@ __marimo__/
 
 # .vscode
 .vscode
-

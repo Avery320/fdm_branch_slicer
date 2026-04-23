@@ -6,6 +6,7 @@
     "source_mesh_faces",
     "method",
     "target_edge_length",
+    "flip_frame",
     "mesh_vertices",
     "mesh_faces",
     "layer_height",

@@ -23,6 +23,7 @@ viewer = [
 [project.scripts]
 fdm-viewer = "fdm_slicer.viewer:viewer_main"
 fdm-planar-slicer = "fdm_slicer.planar_slicing:planar_slicer_main"
+fdm-interpolation-slicer = "fdm_slicer.interpolation_slicing:interpolation_slicer_main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

@@ -20,6 +20,7 @@ from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polyline
+from compas.geometry import Vector
 from compas_slicer.geometry import Layer
 from compas_slicer.pre_processing import remesh_mesh
 from compas_slicer.print_organization.planar_print_organizer import PlanarPrintOrganizer
@@ -45,6 +46,8 @@ class PlanarSlicingInput:
     slice_height_range: tuple[float, float] | None = None
     # 切片前使用官方 remesh 的目標邊長。None 代表不啟用。
     target_edge_length: float | None = None
+    # 是否在輸出前整體翻轉 frame 方向。
+    flip_frame: bool = False
 
     def __post_init__(self) -> None:
         """在載入後驗證綁定的 planar input 契約。"""
@@ -102,6 +105,7 @@ def load_planar_input(config_path: str | Path | None = None) -> PlanarSlicingInp
             if data.get("target_edge_length") is not None
             else None
         ),
+        flip_frame=bool(data.get("flip_frame", False)),
     )
 
 
@@ -181,7 +185,7 @@ def slice_planar(
     slicing_plane_output = _build_slicing_plane_output(slicer.layers)
     polyline_output = _build_polyline_output(slicer.layers)
     point_set_output = _build_point_set_output(organizer)
-    frame_set_output = _build_frame_set_output(organizer)
+    frame_set_output = _build_frame_set_output(organizer, flip_frame=input_parameters.flip_frame)
     slice_output = SliceOutput(
         model=model,
         slicing_plane=slicing_plane_output,
@@ -299,6 +303,8 @@ def _build_point_set_output(
 
 def _build_frame_set_output(
     organizer: PlanarPrintOrganizer,
+    *,
+    flip_frame: bool,
 ) -> tuple[tuple[tuple[Frame, ...], ...], ...]:
     """從 `PrintPoint.frame` 建立 `frame_set`。
 
@@ -314,10 +320,22 @@ def _build_frame_set_output(
             frames_per_path: list[Frame] = []
             for printpoint in print_path.printpoints:
                 frame = printpoint.frame if printpoint.frame is not None else printpoint.get_frame()
+                if flip_frame:
+                    frame = _flip_frame(frame)
                 frames_per_path.append(Frame(frame.point, frame.xaxis, frame.yaxis))
             path_frames.append(tuple(frames_per_path))
         grouped_frames.append(tuple(path_frames))
     return tuple(grouped_frames)
+
+
+def _flip_frame(frame: Frame) -> Frame:
+    """翻轉 frame 的 zaxis 對應方向，同時保持座標系有效。"""
+
+    return Frame(
+        frame.point,
+        Vector(-frame.xaxis.x, -frame.xaxis.y, -frame.xaxis.z),
+        Vector(frame.yaxis.x, frame.yaxis.y, frame.yaxis.z),
+    )
 
 
 def _build_planar_information(
@@ -344,6 +362,7 @@ def _build_planar_information(
         "source_mesh_faces": source_model.number_of_faces(),
         "method": "planar",
         "target_edge_length": input_parameters.target_edge_length,
+        "flip_frame": input_parameters.flip_frame,
         "mesh_vertices": model.number_of_vertices(),
         "mesh_faces": model.number_of_faces(),
         "layer_height": input_parameters.layer_height,

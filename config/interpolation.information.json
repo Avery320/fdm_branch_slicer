@@ -1,0 +1,22 @@
+{
+  "_comment_method": "此檔案綁定 interpolation slicing 演算法的 information 欄位順序。",
+  "fields": [
+    "Model",
+    "source_mesh_vertices",
+    "source_mesh_faces",
+    "method",
+    "target_edge_length",
+    "flip_frame",
+    "boundary_axis",
+    "low_boundary_vertex_count",
+    "high_boundary_vertex_count",
+    "mesh_vertices",
+    "mesh_faces",
+    "avg_layer_height",
+    "layer_count",
+    "path_count",
+    "closed_path_count",
+    "open_path_count",
+    "point_count"
+  ]
+}

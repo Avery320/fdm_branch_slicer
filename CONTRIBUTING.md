@@ -61,7 +61,7 @@
 
 - `config/slice_output.json`
 
-目前 `planar` 已作為第一個完整範例，以上欄位都已提供實作。
+目前 `planar` 與 `interpolation` 已作為完整範例，以上欄位都已提供實作。
 
 ## 新增一種切片方法
 

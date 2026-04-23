@@ -81,9 +81,10 @@ def test_load_planar_input_reads_bound_config() -> None:
 
     parameters = load_planar_input()
 
-    assert parameters.layer_height == 5.0
+    assert parameters.layer_height == 2.0
     assert parameters.slice_height_range is None
     assert parameters.target_edge_length == 2.0
+    assert parameters.flip_frame is False
 
 
 def test_load_planar_information_fields_reads_bound_config() -> None:
@@ -94,3 +95,4 @@ def test_load_planar_information_fields_reads_bound_config() -> None:
     assert fields[0] == "Model"
     assert fields[-1] == "point_count"
     assert "target_edge_length" in fields
+    assert "flip_frame" in fields
