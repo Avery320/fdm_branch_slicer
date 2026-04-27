@@ -12,7 +12,7 @@
 建議建立下列輸出：
 - information : Generic / Item
 - model : Mesh / Item
-- slicing_plane : Plane / Tree
+- layer_height_set : Number / Tree
 - polyline : Curve / Tree
 - point_set : Point / Tree
 - frame_set : Plane / Tree
@@ -63,18 +63,6 @@ _interpolation_grasshopper = importlib.reload(_interpolation_grasshopper)
 run_interpolation_grasshopper_component = _interpolation_grasshopper.run_interpolation_grasshopper_component
 
 
-def _to_tree_1d(items):
-    """將一維 list 轉成 Grasshopper DataTree。"""
-
-    if items is None:
-        return None
-
-    tree = DataTree[object]()
-    for layer_index, item in enumerate(items):
-        tree.Add(item, GH_Path(layer_index))
-    return tree
-
-
 def _to_tree_2d(groups):
     """將 layer -> item 的二維資料轉成 Grasshopper DataTree。"""
 
@@ -104,7 +92,7 @@ def _to_tree_3d(groups):
     return tree
 
 
-information, model, slicing_plane, polyline, point_set, frame_set = run_interpolation_grasshopper_component(
+information, model, layer_height_set, polyline, point_set, frame_set = run_interpolation_grasshopper_component(
     model=model,
     avg_layer_height=None if avg_layer_height is None else float(avg_layer_height),
     target_edge_length=None if target_edge_length is None else float(target_edge_length),
@@ -114,7 +102,7 @@ information, model, slicing_plane, polyline, point_set, frame_set = run_interpol
     run=bool(run) if run is not None else True,
 )
 
-slicing_plane = _to_tree_1d(slicing_plane)
+layer_height_set = _to_tree_3d(layer_height_set)
 polyline = _to_tree_2d(polyline)
 point_set = _to_tree_3d(point_set)
 frame_set = _to_tree_3d(frame_set)

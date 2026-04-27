@@ -4,7 +4,7 @@
 - 接收 Grasshopper Python component 的輸入
 - 將 Rhino.Geometry.Mesh 轉成 COMPAS Mesh
 - 呼叫既有的 interpolation 演算法
-- 將 `SliceOutput` 轉成 Grasshopper 可直接輸出的 Rhino 幾何
+- 將 `InterpolationOutput` 轉成 Grasshopper 可直接輸出的 Rhino 幾何
 
 正式演算法仍維持在 `interpolation_slicing.py`。
 """
@@ -34,12 +34,19 @@ def run_interpolation_grasshopper_component(
 ) -> tuple[
     dict[str, object] | None,
     Any,
-    list[Any] | None,
+    list[list[list[float]]] | None,
     list[list[Any]] | None,
     list[list[list[Any]]] | None,
     list[list[list[Any]]] | None,
 ]:
-    """執行 Grasshopper 用的 interpolation slicing。"""
+    """執行 Grasshopper 用的 interpolation slicing。
+
+    Returns
+    -------
+    tuple
+        `information, model, layer_height_set, polyline, point_set, frame_set`
+        皆為 Grasshopper 可直接輸出的資料。
+    """
 
     if not run:
         return None, None, None, None, None, None
@@ -69,24 +76,25 @@ def run_interpolation_grasshopper_component(
     )
 
     information = dict(result.information)
-    gh_model = _to_rhino_mesh(result.slice_output.model, rhino_geometry)
-    gh_slicing_plane = [
-        _to_rhino_plane(plane, rhino_geometry) for plane in result.slice_output.slicing_plane
+    gh_model = _to_rhino_mesh(result.output.model, rhino_geometry)
+    gh_layer_height_set = [
+        [[float(value) for value in values] for values in path_values]
+        for path_values in result.output.layer_height_set
     ]
     gh_polyline = [
         [_to_rhino_polyline_curve(polyline, rhino_geometry) for polyline in polylines]
-        for polylines in result.slice_output.polyline
+        for polylines in result.output.polyline
     ]
     gh_point_set = [
         [[_to_rhino_point(point, rhino_geometry) for point in points] for points in point_paths]
-        for point_paths in result.slice_output.point_set
+        for point_paths in result.output.point_set
     ]
     gh_frame_set = [
         [[_to_rhino_frame(frame, rhino_geometry) for frame in frames] for frames in path_frames]
-        for path_frames in result.slice_output.frame_set
+        for path_frames in result.output.frame_set
     ]
 
-    return information, gh_model, gh_slicing_plane, gh_polyline, gh_point_set, gh_frame_set
+    return information, gh_model, gh_layer_height_set, gh_polyline, gh_point_set, gh_frame_set
 
 
 def _import_rhino_geometry() -> Any:
@@ -162,14 +170,6 @@ def _to_rhino_point(point, rg: Any):
     """將 COMPAS Point 轉成 Rhino.Geometry.Point3d。"""
 
     return rg.Point3d(point.x, point.y, point.z)
-
-
-def _to_rhino_plane(plane, rg: Any):
-    """將 COMPAS Plane 轉成 Rhino.Geometry.Plane。"""
-
-    origin = rg.Point3d(plane.point.x, plane.point.y, plane.point.z)
-    normal = rg.Vector3d(plane.normal.x, plane.normal.y, plane.normal.z)
-    return rg.Plane(origin, normal)
 
 
 def _to_rhino_frame(frame, rg: Any):

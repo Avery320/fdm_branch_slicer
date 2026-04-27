@@ -4,7 +4,7 @@
 - 讀取 interpolation input 契約
 - 讀取 interpolation information 契約
 - 執行官方的 COMPAS interpolation slicer
-- 將原始 slicer 結果轉成共享的 `SliceOutput`
+- 將原始 slicer 結果轉成 interpolation 自己的 `InterpolationOutput`
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from compas.geometry import Frame
 from compas.geometry import Point
 from compas.geometry import Polyline
 from compas.geometry import Vector
+from compas.geometry import distance_point_point
 from compas_slicer.config import InterpolationConfig
 from compas_slicer.pre_processing import InterpolationSlicingPreprocessor
 from compas_slicer.pre_processing import create_mesh_boundary_attributes
@@ -32,10 +33,10 @@ from .cli import add_model_argument
 from .cli import add_no_show_argument
 from .cli import load_model
 from .cli import print_information
+from .interpolation_output import InterpolationOutput
 from .paths import default_config_path
 from .paths import default_information_path
 from .paths import project_root
-from .slice_output import SliceOutput
 
 
 @dataclass
@@ -68,7 +69,7 @@ class InterpolationSlicingResult:
 
     input: InterpolationSlicingInput
     information: dict[str, int | float | str | None]
-    slice_output: SliceOutput
+    output: InterpolationOutput
 
 
 def load_interpolation_input(
@@ -132,7 +133,7 @@ def slice_interpolation(
     input_parameters: InterpolationSlicingInput | None = None,
     data_path: str | Path | None = None,
 ) -> InterpolationSlicingResult:
-    """執行官方 interpolation slicer，並建立方法輸出與共享輸出。"""
+    """執行官方 interpolation slicer，並建立方法專屬輸出。"""
 
     input_parameters = input_parameters or load_interpolation_input()
     source_model = model
@@ -153,7 +154,13 @@ def slice_interpolation(
     )
     create_mesh_boundary_attributes(model, low_boundary_vs, high_boundary_vs)
 
-    config = InterpolationConfig(avg_layer_height=input_parameters.avg_layer_height)
+    # 以 avg_layer_height 作為切片密度基準，並放寬 min/max，
+    # 讓後續重算的 3D support distance 能反映實際層高變化。
+    config = InterpolationConfig(
+        avg_layer_height=input_parameters.avg_layer_height,
+        min_layer_height=input_parameters.avg_layer_height * 0.01,
+        max_layer_height=input_parameters.avg_layer_height * 100,
+    )
     preprocessor = InterpolationSlicingPreprocessor(model, config, DATA_PATH=output_data_path)
     preprocessor.create_compound_targets()
 
@@ -162,11 +169,16 @@ def slice_interpolation(
 
     organizer = InterpolationPrintOrganizer(slicer, config, DATA_PATH=output_data_path)
     organizer.create_printpoints()
+    _recompute_support_distances_3d(
+        organizer,
+        min_layer_height=config.min_layer_height,
+        max_layer_height=config.max_layer_height,
+    )
     smooth_printpoints_up_vectors(organizer, iterations=3, strength=0.4)
 
-    slice_output = SliceOutput(
+    output = InterpolationOutput(
         model=model,
-        slicing_plane=tuple(),
+        layer_height_set=_build_layer_height_set_output(organizer),
         point_set=_build_point_set_output(organizer),
         polyline=_build_polyline_output(slicer.layers),
         frame_set=_build_frame_set_output(organizer, flip_frame=input_parameters.flip_frame),
@@ -186,7 +198,7 @@ def slice_interpolation(
     return InterpolationSlicingResult(
         input=input_parameters,
         information=information,
-        slice_output=slice_output,
+        output=output,
     )
 
 
@@ -207,7 +219,7 @@ def interpolation_slicer_main(argv: Sequence[str] | None = None) -> None:
     if not args.no_show:
         from .viewer import create_viewer
 
-        viewer = create_viewer(model, slice_output=result.slice_output)
+        viewer = create_viewer(model, slice_output=result.output)
         viewer.show()
 
 
@@ -256,6 +268,46 @@ def _build_point_set_output(
             path_points.append(tuple(Point(pp.pt.x, pp.pt.y, pp.pt.z) for pp in print_path.printpoints))
         grouped_points.append(tuple(path_points))
     return tuple(grouped_points)
+
+
+def _build_layer_height_set_output(
+    organizer: InterpolationPrintOrganizer,
+) -> tuple[tuple[tuple[float, ...], ...], ...]:
+    """從 `PrintPoint.layer_height` 建立 `layer_height_set`。"""
+
+    grouped_layer_heights: list[tuple[tuple[float, ...], ...]] = []
+    for print_layer in organizer.printpoints.layers:
+        path_layer_heights: list[tuple[float, ...]] = []
+        for print_path in print_layer.paths:
+            path_layer_heights.append(tuple(float(pp.layer_height) for pp in print_path.printpoints))
+        grouped_layer_heights.append(tuple(path_layer_heights))
+    return tuple(grouped_layer_heights)
+
+
+def _recompute_support_distances_3d(
+    organizer: InterpolationPrintOrganizer,
+    *,
+    min_layer_height: float,
+    max_layer_height: float,
+) -> None:
+    """以 3D 距離重算 support distance 與 layer height。
+
+    官方 InterpolationPrintOrganizer 在 CGAL batch query 分支中會使用
+    最近支撐點的 XY 距離作為 `distance_to_support`。這會讓 nonplanar 路徑
+    在 Z 高差明顯、但 XY 投影接近時出現過小的支撐距離。
+
+    這裡保留官方已找到的 `closest_support_pt`，但將距離統一改回
+    `Point -> closest_support_pt` 的 3D 歐氏距離，並同步更新 layer height。
+    """
+
+    for print_layer in organizer.printpoints.layers:
+        for print_path in print_layer.paths:
+            for printpoint in print_path.printpoints:
+                if printpoint.closest_support_pt is None:
+                    continue
+                distance = float(distance_point_point(printpoint.pt, printpoint.closest_support_pt))
+                printpoint.distance_to_support = distance
+                printpoint.layer_height = max(min(distance, max_layer_height), min_layer_height)
 
 
 def _build_frame_set_output(

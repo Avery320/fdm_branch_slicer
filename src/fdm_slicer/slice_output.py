@@ -1,4 +1,4 @@
-"""所有切片方法共用的標準幾何輸出資料結構。"""
+"""planar slicing 方法專屬的幾何輸出資料結構。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from compas.geometry import Polyline
 
 @dataclass
 class SliceOutput:
-    """所有切片方法共用的標準幾何輸出。"""
+    """planar slicing 方法專屬的標準幾何輸出。"""
 
     # 契約欄位：原始模型幾何。
     model: Mesh

@@ -1,9 +1,4 @@
-"""共用 viewer 工具，負責顯示共享的 slice-output 契約。
-
-此模組刻意保持與方法無關：
-- 各切片方法負責建立 `information` 與 `SliceOutput`
-- viewer 只負責根據標準幾何輸出來顯示內容
-"""
+"""共用 viewer 工具，負責顯示方法專屬 output 契約中的共通幾何欄位。"""
 
 from __future__ import annotations
 
@@ -19,6 +14,7 @@ from compas_viewer.scene import Collection
 from .cli import add_model_argument
 from .cli import add_no_show_argument
 from .cli import load_model
+from .interpolation_output import InterpolationOutput
 from .slice_output import SliceOutput
 
 
@@ -39,16 +35,16 @@ VIEWER_CAMERA_FAR_FACTOR = 10.0
 
 def create_viewer(
     model: Mesh,
-    slice_output: SliceOutput | None = None,
+    slice_output: SliceOutput | InterpolationOutput | None = None,
 ) -> Viewer:
-    """建立顯示模型與可選 slice_output 的 COMPAS Viewer 場景。
+    """建立顯示模型與可選 output 的 COMPAS Viewer 場景。
 
     Parameters
     ----------
     model
         原始模型幾何。
     slice_output
-        所有切片方法共用的標準幾何輸出。
+        方法專屬輸出物件；viewer 只讀取其中共通的幾何欄位。
     """
 
     viewer = Viewer(show_grid=False)
@@ -90,14 +86,15 @@ def viewer_main(argv: Sequence[str] | None = None) -> None:
         viewer.show()
 
 
-def _add_slicing_planes(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `slicing_plane` 輸出加到 scene tree 中。"""
+def _add_slicing_planes(viewer: Viewer, slice_output: SliceOutput | InterpolationOutput) -> None:
+    """若 output 有 `slicing_plane`，則加到 scene tree 中。"""
 
-    if not slice_output.slicing_plane:
+    slicing_planes = getattr(slice_output, "slicing_plane", tuple())
+    if not slicing_planes:
         return
 
     plane_group_root = viewer.scene.add_group(name="slicing_plane")
-    for layer_index, plane in enumerate(slice_output.slicing_plane):
+    for layer_index, plane in enumerate(slicing_planes):
         viewer.scene.add(
             plane,
             name=f"layer_{layer_index:02d}",
@@ -107,8 +104,8 @@ def _add_slicing_planes(viewer: Viewer, slice_output: SliceOutput) -> None:
         )
 
 
-def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `polyline` 輸出加到 scene tree 中。
+def _add_polylines(viewer: Viewer, slice_output: SliceOutput | InterpolationOutput) -> None:
+    """將 `polyline` 輸出加到 scene tree 中。
 
     viewer tree 直接鏡像契約階層，讓名稱與未來 Grasshopper output 保持一致：
     `polyline -> layer_xx -> polyline_xx`
@@ -133,8 +130,8 @@ def _add_polylines(viewer: Viewer, slice_output: SliceOutput) -> None:
             )
 
 
-def _add_point_set(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `point_set` 輸出加到 scene tree 中。
+def _add_point_set(viewer: Viewer, slice_output: SliceOutput | InterpolationOutput) -> None:
+    """將 `point_set` 輸出加到 scene tree 中。
 
     顯示階層直接對齊契約：
     `point_set -> layer_xx -> polyline_xx`
@@ -163,8 +160,8 @@ def _add_point_set(viewer: Viewer, slice_output: SliceOutput) -> None:
             )
 
 
-def _add_frame_set(viewer: Viewer, slice_output: SliceOutput) -> None:
-    """將共享的 `frame_set` 輸出加到 scene tree 中。
+def _add_frame_set(viewer: Viewer, slice_output: SliceOutput | InterpolationOutput) -> None:
+    """將 `frame_set` 輸出加到 scene tree 中。
 
     顯示階層直接對齊契約：
     `frame_set -> layer_xx -> polyline_xx`

@@ -1,0 +1,32 @@
+{
+  "_comment_method": "此檔案綁定 interpolation slicing 演算法的輸出契約。",
+  "model": {
+    "required": true,
+    "type": "Mesh",
+    "description": "模型幾何輸出。"
+  },
+  "layer_height_set": {
+    "required": true,
+    "type": "list[list[list[float]]]",
+    "hierarchy": ["layer", "polyline", "point"],
+    "description": "依 layer 與 polyline 分組、對應每個點實際採用的 layer_height。此值由 distance_to_support 經 min/max layer height 限制後得到。"
+  },
+  "point_set": {
+    "required": true,
+    "type": "list[list[list[Point]]]",
+    "hierarchy": ["layer", "polyline", "point"],
+    "description": "依 layer 與 polyline 分組的點集合。"
+  },
+  "polyline": {
+    "required": true,
+    "type": "list[list[Polyline]]",
+    "hierarchy": ["layer", "polyline"],
+    "description": "依 layer 分組的 polyline。"
+  },
+  "frame_set": {
+    "required": true,
+    "type": "list[list[list[Frame]]]",
+    "hierarchy": ["layer", "polyline", "frame"],
+    "description": "依 layer 與 polyline 分組、對應每個點姿態的 frame。"
+  }
+}

@@ -10,9 +10,9 @@
 3. 從模型的兩個 open boundaries 中，依 `boundary_axis` 排序出 LOW / HIGH targets。
 4. 建立 boundary attributes 與 compound targets，交給官方 `InterpolationSlicer` 做非平面切片。
 5. 將切片結果交給 `InterpolationPrintOrganizer` 建立每個點的 `PrintPoint`。
-6. 從 `PrintPoint` 整理出共用輸出契約：
+6. 從 `PrintPoint` 整理出 interpolation 方法自己的輸出契約：
    - `model`
-   - `slicing_plane`
+   - `layer_height_set`
    - `point_set`
    - `polyline`
    - `frame_set`
